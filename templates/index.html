@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Controle de Cabeça Robótica</title>
+    <style>
+        body { font-family: 'Arial', sans-serif; background: radial-gradient(circle, #0a0a0a, #1c1c1c); color: white; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; overflow-x: hidden; }
+        .container { display: flex; flex-direction: column; align-items: center; gap: 20px; width: 100%; max-width: 600px; padding: 20px; }
+        .head-image { width: 200px; height: 200px; background-image: url("/static/cabeca.png"); background-size: contain; background-repeat: no-repeat; background-position: center; filter: drop-shadow(0px 0px 15px rgba(0, 255, 255, 0.6)); margin-bottom: 20px; }
+        .control-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; width: 100%; background: rgba(0, 0, 0, 0.5); padding: 20px; border-radius: 15px; box-shadow: 0 0 15px rgba(0, 255, 255, 0.2); border: 1px solid #0ff; }
+        .slider-group { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+        .slider-group.full-width { grid-column: span 2; }
+        .slider-group label { font-weight: bold; color: #0ff; text-transform: uppercase; font-size: 0.9rem; text-shadow: 0 0 5px rgba(0, 255, 255, 0.5); }
+        .slider { -webkit-appearance: none; width: 90%; height: 10px; background: linear-gradient(90deg, #00f, #0ff); border-radius: 5px; outline: none; cursor: pointer; box-shadow: 0 0 10px rgba(0, 255, 255, 0.5); transition: 0.3s; }
+        .slider::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; background: #fff; border: 2px solid #0ff; border-radius: 50%; cursor: pointer; box-shadow: 0 0 8px cyan; }
+        .slider-value { font-size: 1.2rem; font-weight: bold; color: #0ff; }
+        .gesture-menu { position: fixed; left: 20px; top: 50%; transform: translateY(-50%); background-color: rgba(0, 0, 0, 0.8); padding: 20px; border-radius: 12px; box-shadow: 0 0 10px #0ff; display: flex; flex-direction: column; gap: 12px; border: 1px solid #0ff; }
+        .gesture-menu h3 { margin: 0; text-align: center; color: #0ff; }
+        button { padding: 12px; font-size: 1rem; font-weight: bold; background: linear-gradient(90deg, #0ff, #00f); color: white; border: none; border-radius: 8px; cursor: pointer; transition: 0.3s ease; text-shadow: 0 0 5px rgba(255, 255, 255, 0.8); }
+        button:hover { background: linear-gradient(90deg, #00f, #0ff); box-shadow: 0 0 10px #0ff; }
+        .center-btn { background: linear-gradient(90deg, #66ff00, #228b22); margin-top: 20px; width: 100%; max-width: 300px; }
+        .center-btn:hover { background: linear-gradient(90deg, #228b22, #66ff00); box-shadow: 0 0 15px #66ff00; }
+        @media (max-width: 768px) { .control-panel { grid-template-columns: 1fr; } .slider-group.full-width { grid-column: span 1; } .gesture-menu { position: static; transform: none; width: 90%; margin: 20px auto; } }
+    </style>
+    <script src="{{ url_for('static', filename='socket.io.min.js') }}"></script>
+</head>
+<body>
+    <div class="gesture-menu">
+        <h3>Ações</h3>
+        <button onclick="expressao('falar')">Falar</button>
+        <button onclick="expressao('surpresa')">Surpresa!</button>
+        <button onclick="expressao('nao')">Dizer Não</button>
+    </div>
+    <div class="container">
+        <div class="head-image"></div>
+        <div class="control-panel">
+            <div class="slider-group full-width">
+                <label>Pescoço (Esquerda/Direita)</label>
+                <input type="range" min="30" max="150" value="90" class="slider" id="pescoco_pan" oninput="send_data('pescoco_pan', this.value)">
+                <span class="slider-value" id="pescoco_pan-value">90°</span>
+            </div>
+            <div class="slider-group">
+                <label>Olhos (Esquerda/Direita)</label>
+                <input type="range" min="45" max="135" value="90" class="slider" id="olho_pan" oninput="send_data('olho_pan', this.value)">
+                <span class="slider-value" id="olho_pan-value">90°</span>
+            </div>
+            <div class="slider-group">
+                <label>Olhos (Cima/Baixo)</label>
+                <input type="range" min="60" max="120" value="90" class="slider" id="olho_tilt" oninput="send_data('olho_tilt', this.value)">
+                <span class="slider-value" id="olho_tilt-value">90°</span>
+            </div>
+            <div class="slider-group full-width">
+                <label>Mandíbula (Boca)</label>
+                <input type="range" min="81" max="171" value="81" class="slider" id="mandibula" oninput="send_data('mandibula', this.value)">
+                <span class="slider-value" id="mandibula-value">81°</span>
+            </div>
+        </div>
+        <button class="center-btn" onclick="centralizarCabeca()">Centralizar Cabeça</button>
+    </div>
+
+    <script>
+        let socket;
+        try {
+            socket = io();
+        } catch (e) {
+            console.warn("Rodando no modo de simulação visual.");
+            socket = { emit: function(event, data) { console.log("Simulando envio:", data); } };
+        }
+
+        const send_data = (motor, amnt) => {
+            document.getElementById(`${motor}-value`).textContent = `${amnt}°`;
+            socket.emit('mov', { 'motor': motor, 'amnt': amnt });
+        };
+
+        const setSliderAndSend = (motor, amnt) => {
+            const slider = document.getElementById(motor);
+            if (slider) { slider.value = amnt; send_data(motor, amnt); }
+        };
+
+        function centralizarCabeca() {
+            setSliderAndSend('pescoco_pan', 90); setSliderAndSend('olho_pan', 90); setSliderAndSend('olho_tilt', 90); setSliderAndSend('mandibula', 81);
+        }
+
+        function expressao(tipo) {
+            if (tipo === 'falar') {
+                setSliderAndSend('mandibula', 130);
+                setTimeout(() => setSliderAndSend('mandibula', 81), 300);
+            } else if (tipo === 'surpresa') {
+                setSliderAndSend('olho_tilt', 120); setSliderAndSend('mandibula', 171);
+            } else if (tipo === 'nao') {
+                setSliderAndSend('pescoco_pan', 45); setSliderAndSend('olho_pan', 45);
+                setTimeout(() => { setSliderAndSend('pescoco_pan', 135); setSliderAndSend('olho_pan', 135); }, 400);
+                setTimeout(() => centralizarCabeca(), 800);
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+[Unit]
+Description=Head Robot Control Service
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/pi/controle-cabeca 
+ExecStart=/usr/bin/python3 /home/pi/controle-cabeca/app.py
+Restart=on-failure
+
+[Install]
+WantedBy=default.target
