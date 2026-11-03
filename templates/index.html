@@ -31,9 +31,40 @@
         <button onclick="expressao('falar')">Falar</button>
         <button onclick="expressao('surpresa')">Surpresa!</button>
         <button onclick="expressao('nao')">Dizer Não</button>
+        <button onclick="falarPierrê()">Falar "Pierre"</button>
     </div>
+    
     <div class="container">
-        <div class="head-image"></div>
+       <div class="camera-container" style="text-align: center; margin-bottom: 20px;">
+    
+            <!-- Botão Principal: Ligar Câmera -->
+            <div style="margin-bottom: 10px;">
+                <label style="color: #ff0; font-size: 1.1rem; font-weight: bold; cursor: pointer; text-shadow: 0 0 5px rgba(255, 255, 0, 0.5);">
+                    <input type="checkbox" id="chk_camera" onchange="alternarCamera(this.checked)" style="transform: scale(1.5); margin-right: 10px;">
+                    Ligar Câmera
+                </label>
+            </div>
+
+            <!-- A tag de imagem começa sem link e invisível -->
+            <img id="video_stream" src="" style="display: none; width: 100%; max-width: 640px; border-radius: 15px; border: 2px solid #0ff; box-shadow: 0 0 15px rgba(0, 255, 255, 0.6);" alt="Visão do Robô">
+            
+            <!-- Botão de Rastreio (começa escondido) -->
+            <div style="margin-top: 15px; display: none;" id="box_tracking">
+                <label style="color: #0ff; font-size: 1.1rem; font-weight: bold; cursor: pointer; text-shadow: 0 0 5px rgba(0, 255, 255, 0.5);">
+                    <input type="checkbox" id="chk_tracking" onchange="alternarRastreio(this.checked)" style="transform: scale(1.5); margin-right: 10px;">
+                    Ativar Rastreio de Rosto (Modo Vigia)
+                </label>
+            </div>
+
+            <!-- NOVO: Botão de Gravação (começa escondido) -->
+            <div style="margin-top: 15px; display: none;" id="box_recording">
+                <label style="color: #ff4444; font-size: 1.1rem; font-weight: bold; cursor: pointer; text-shadow: 0 0 5px rgba(255, 0, 0, 0.5);">
+                    <input type="checkbox" id="chk_recording" onchange="alternarGravacao(this.checked)" style="transform: scale(1.5); margin-right: 10px;">
+                    🔴 Gravar Câmera (REC)
+                </label>
+            </div>
+        </div>
+
         <div class="control-panel">
             <div class="slider-group full-width">
                 <label>Pescoço (Esquerda/Direita)</label>
@@ -81,7 +112,22 @@
         function centralizarCabeca() {
             setSliderAndSend('pescoco_pan', 90); setSliderAndSend('olho_pan', 90); setSliderAndSend('olho_tilt', 90); setSliderAndSend('mandibula', 81);
         }
+        
+        function alternarRastreio(estado) {
+        socket.emit('toggle_tracking', { 'estado': estado });
+    }
 
+
+    // ADICIONE ESTA FUNÇÃO ABAIXO:
+        function falarPierrê() {
+            // Move a mandíbula para simular fala e envia o pedido de voz ao Python
+            socket.emit('falar_frase', { acao: 'hello_world' });
+            
+            // Opcional: faz a mandíbula mexer mecanicamente enquanto fala
+            setSliderAndSend('mandibula', 130);
+            setTimeout(() => setSliderAndSend('mandibula', 81), 600);
+        }
+        
         function expressao(tipo) {
             if (tipo === 'falar') {
                 setSliderAndSend('mandibula', 130);
@@ -92,8 +138,50 @@
                 setSliderAndSend('pescoco_pan', 45); setSliderAndSend('olho_pan', 45);
                 setTimeout(() => { setSliderAndSend('pescoco_pan', 135); setSliderAndSend('olho_pan', 135); }, 400);
                 setTimeout(() => centralizarCabeca(), 800);
+                // 2. ADICIONA ESTA LINHA: Pede ao Python para falar "Não"
+                socket.emit('falar_frase', { acao: 'nao' });
             }
         }
+
+
+        function alternarGravacao(estado) {
+            socket.emit('toggle_recording', { 'estado': estado });
+        }
+
+
+        function alternarCamera(estado) {
+        // Avisa o Python para ligar/desligar
+        socket.emit('toggle_camera', { 'estado': estado });
+        
+        const video = document.getElementById('video_stream');
+        const boxTracking = document.getElementById('box_tracking');
+        const chkTracking = document.getElementById('chk_tracking');
+
+        const boxRecording = document.getElementById('box_recording');
+        const chkRecording = document.getElementById('chk_recording');
+        
+        if (estado) {
+            // Se ligar, espera meio segundo pro Python preparar e carrega a imagem
+            setTimeout(() => {
+                // Um truque no final do URL para o navegador não puxar imagem velha do cache
+                video.src = "/video_feed?" + new Date().getTime(); 
+                video.style.display = "inline-block";
+                boxTracking.style.display = "block";
+                boxRecording.style.display = "block";
+            }, 500);
+        } else {
+            // Se desligar, apaga a imagem, esconde o botão e desliga o rastreio
+            video.src = "";
+            video.style.display = "none";
+            boxTracking.style.display = "none";
+            chkTracking.checked = false; 
+            alternarRastreio(false);
+            
+            boxRecording.style.display = "none";
+            chkRecording.checked = false;
+            alternarGravacao(false);
+        }
+    }
     </script>
 </body>
 </html>
