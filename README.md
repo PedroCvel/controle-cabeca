@@ -4,6 +4,7 @@
 [![Flask](https://img.shields.io/badge/Flask-2.0+-000000?style=flat-square&logo=flask&logoColor=white)](https://flask.palletsprojects.com/)
 [![Socket.io](https://img.shields.io/badge/Socket.io-Realtime-010101?style=flat-square&logo=socketdotio&logoColor=white)](https://socket.io/)
 [![Raspberry Pi](https://img.shields.io/badge/Raspberry%20Pi-5%20%7C%204%20%7C%203-C51A4A?style=flat-square&logo=raspberrypi&logoColor=white)](https://www.raspberrypi.com/)
+[![MakerWorld](https://img.shields.io/badge/MakerWorld-Adaptador%203D-00AE42?style=flat-square)](https://makerworld.com/pt/models/3720292-servo-adapter-hitec-hs-805bb-to-power-hd-lf-20mg)
 [![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
 
 Sistema de controle em tempo real para **cabeça robótica animatrônica** utilizando **Raspberry Pi** e uma interface web cibernética responsiva via **WebSockets**.
@@ -13,6 +14,7 @@ Sistema de controle em tempo real para **cabeça robótica animatrônica** utili
 ## 📌 Visão Geral
 
 O projeto permite acionar e sincronizar os movimentos de uma cabeça animatrônica composta por 4 servomotores (pescoço, boca e olhos). Através de uma interface web leve e intuitiva, é possível controlar os ângulos manualmente por sliders ou disparar expressões pré-programadas em tempo real.
+
 ```mermaid
 flowchart LR
     subgraph Client["📱 Dispositivo / Navegador"]
@@ -39,6 +41,7 @@ flowchart LR
     ThreadManager -->|Duty Cycle Suave| PWM
     PWM --> S1 & S2 & S3 & S4
 ```
+
 ---
 
 ## ✨ Funcionalidades
@@ -73,6 +76,14 @@ flowchart LR
 
 ---
 
+## 🖨️ Modelo 3D — Adaptador de Servomotor
+
+O projeto original da cabeça **InMoov** utiliza o servomotor de escala gigante **Hitec HS-805BB**, atualmente descontinuado. Para viabilizar a montagem utilizando atuadores de porte padrão (*Standard*), como o **Power HD LF-20MG**, foi desenvolvido um adaptador estrutural impresso em 3D:
+
+- **Download no MakerWorld:** [Servo Adapter – Hitec HS-805BB to Power HD LF-20MG](https://makerworld.com/pt/models/3720292-servo-adapter-hitec-hs-805bb-to-power-hd-lf-20mg)
+
+---
+
 ## 📁 Estrutura do Repositório
 
 ```text
@@ -97,7 +108,7 @@ controle-cabeca/
 
 Clone o repositório no seu Raspberry Pi:
 ```bash
-git clone https://github.com/seu-usuario/controle-cabeca.git /home/pi/controle-cabeca
+git clone [https://github.com/PedroCvel/controle-cabeca.git](https://github.com/PedroCvel/controle-cabeca.git) /home/pi/controle-cabeca
 cd /home/pi/controle-cabeca
 ```
 
