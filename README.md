@@ -13,7 +13,6 @@ Sistema de controle em tempo real para **cabeça robótica animatrônica** utili
 ## 📌 Visão Geral
 
 O projeto permite acionar e sincronizar os movimentos de uma cabeça animatrônica composta por 4 servomotores (pescoço, boca e olhos). Através de uma interface web leve e intuitiva, é possível controlar os ângulos manualmente por sliders ou disparar expressões pré-programadas em tempo real.
-
 ```mermaid
 flowchart LR
     subgraph Client["📱 Dispositivo / Navegador"]
@@ -35,12 +34,11 @@ flowchart LR
         S4["Servo 4: Olhos Tilt"]
     end
 
-    UI -->|WebSocket ('mov')| Socket
+    UI -->|"WebSocket ('mov')"| Socket
     Socket --> ThreadManager
     ThreadManager -->|Duty Cycle Suave| PWM
     PWM --> S1 & S2 & S3 & S4
 ```
-
 ---
 
 ## ✨ Funcionalidades
